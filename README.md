@@ -209,6 +209,7 @@ rolvez/
 │   ├── tools/                     # Scrapers, filters, contact research, drafting, Sheets, Gmail, Telegram, quota monitor
 │   ├── config.py                  # Pydantic Settings (.env + YAML loader)
 │   ├── db.py                      # Async SQLAlchemy 2.0 ORM models & repository
+│   ├── migrations/                # Alembic env, script template & versioned migrations
 │   ├── llm.py                     # Unified LLM client (Google Gemini SDK & local Ollama `/api/chat`)
 │   ├── resilience.py              # Sliding-window RPM/TPM limiter, retryDelay & timeouts
 │   ├── logging_config.py          # Console + rotating file logger
@@ -231,6 +232,7 @@ Dashboard runs at **`http://127.0.0.1:8080/`** alongside Telegram commands (`/he
 .venv/bin/rolvez init                # Interactive setup (--provider, --model, --db, -y, config review & .env preview)
 .venv/bin/rolvez doctor              # Verify config, database, resume, LLM/Ollama & optional credentials
 .venv/bin/rolvez run                 # Start 24/7 daemon + Dashboard (http://127.0.0.1:8080)
+.venv/bin/rolvez migrate             # Run Alembic migrations (upgrade DB schema to head)
 .venv/bin/rolvez search-once         # Run one discovery, research & drafting cycle
 .venv/bin/rolvez apply-confirmed     # Process confirmed jobs
 .venv/bin/rolvez init-sheet          # Initialize Google Sheet headers, checkboxes & dropdowns
@@ -261,6 +263,12 @@ cd /path/to/rolvez && .venv/bin/rolvez run
 
 ### Telegram Bot Commands
 `/start`, `/help`, `/status`, `/pending`, `/search_now`, `/poll_now`, `/timer`, `/gaps`, `/quota`
+
+---
+
+## Database Migrations
+
+Schema upgrades are managed with [Alembic](https://alembic.sqlalchemy.org/) (`alembic>=1.13` in `pyproject.toml`, scripts in `src/job_agent/migrations/`, config in `alembic.ini`). `JobDatabase.init()` runs `alembic upgrade head` on startup, so fresh databases get the full schema and existing databases are upgraded in place. Databases created before Alembic (via `create_all` plus the old inline `manual_status` column check) are upgraded by the initial revision without losing rows. Run migrations manually with `.venv/bin/rolvez migrate` or `alembic upgrade head` (uses `DATABASE_URL` from `.env`). To add a schema change: edit the models in `src/job_agent/db.py`, run `alembic revision --autogenerate -m "describe change"`, review the generated script in `src/job_agent/migrations/versions/`, and test with `alembic upgrade head` / `alembic downgrade -1`.
 
 ---
 
